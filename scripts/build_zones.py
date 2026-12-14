@@ -25,6 +25,17 @@ def find_zip_url():
     return "https://aim.rlp.cz/" + m.group(1)
 
 
+def clean(geom):
+    """Odstraní degenerované prstence (méně než 4 body), které ve zdrojových datech občas jsou."""
+    t, c = geom.get("type"), geom.get("coordinates")
+    poly = lambda rings: [r for r in rings if len(r) >= 4] if rings and len(rings[0]) >= 4 else []
+    if t == "Polygon":
+        return {"type": t, "coordinates": poly(c)}
+    if t == "MultiPolygon":
+        return {"type": t, "coordinates": [q for q in (poly(x) for x in c) if q]}
+    return geom
+
+
 def rnd(c):
     if isinstance(c[0], (int, float)):
         return [round(c[0], ND), round(c[1], ND)]
@@ -55,7 +66,7 @@ def main():
                 pubs[pub]["n"] += 1
                 pubs[pub]["files"].add(os.path.basename(name))
                 try:
-                    g = shape(feat["geometry"])
+                    g = shape(clean(feat["geometry"]))
                     if not g.is_valid:
                         g = make_valid(g)
                     g = g.simplify(TOL, preserve_topology=True)
