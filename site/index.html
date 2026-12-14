@@ -193,7 +193,7 @@ html{scroll-behavior:smooth;scroll-padding-top:70px}
       <ul class="zl" id="zl"></ul>
       <form class="q" id="q">
         <select id="typ" aria-label="Služba"><option>Objem zeminy / materiálu</option><option>Termovize budovy nebo střechy</option><option>Termovize fotovoltaiky</option><option>Ortofotomapa</option><option>Zaměření terénu / 3D model</option></select>
-        <input id="cont" placeholder="Telefon nebo e-mail" aria-label="Telefon nebo e-mail" autocomplete="email">
+        <input id="cont" placeholder="E-mail nebo telefon" aria-label="Telefon nebo e-mail" autocomplete="email">
         <textarea id="note" rows="3" placeholder="Poznámka nebo dotaz (nepovinné), např. termín, rozsah, co potřebujete zjistit" aria-label="Poznámka nebo dotaz"></textarea>
         <button class="btn" type="submit">Poptat měření v tomto místě</button>
         <p id="msg">Ozvu se do dvou pracovních dnů.</p><p class="src" id="src">Zdroj zón: ŘLP ČR. Posouzení je orientační, závazné jsou podmínky vyhlášených zón a před letem lokalitu vždy ověřím.</p>
@@ -350,8 +350,32 @@ async function send(){
  const btn=$('q').querySelector('button');if(btn.disabled)return;btn.disabled=true;btn.textContent='Odesílám…';
  const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),45000);
  const z=[...$('zl').querySelectorAll('b')].map(b=>b.textContent).join(', ')||'žádné';
- try{const r=await fetch('https://formsubmit.co/ajax/'+EMAIL,{signal:ctl.signal,method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({_subject:'Poptávka měření dronem (web)',_template:'table',Sluzba:$('typ').value,Kontakt:$('cont').value,Poznamka:$('note').value||'—',Souradnice:`${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}`,Mapa:`https://mapy.cz/zakladni?x=${pt.lng.toFixed(6)}&y=${pt.lat.toFixed(6)}&z=17&source=coor&id=${pt.lng.toFixed(6)}%2C${pt.lat.toFixed(6)}`,Vysledek:$('verd').textContent,Zony:z})});
-  if(!r.ok)throw 0;$('msg').textContent='Děkujeme, poptávka je odeslaná. Ozvu se do dvou pracovních dnů.';$('cont').value='';$('note').value='';
+ const c=$('cont').value.trim(),isMail=/\S+@\S+\.\S+/.test(c),ll=`${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}`,
+  map=`https://mapy.cz/zakladni?x=${pt.lng.toFixed(6)}&y=${pt.lat.toFixed(6)}&z=17&source=coor&id=${pt.lng.toFixed(6)}%2C${pt.lat.toFixed(6)}`,
+  hm=$('hmax').textContent.replace('Maximální výška letu v tomto místě: ','');
+ const data={_subject:`Nová poptávka: ${$('typ').value} (${$('verd').textContent})`,_template:'box',_captcha:'false',
+  'Služba':$('typ').value,'Kontakt':c,'Poznámka':$('note').value.trim()||'—','Výsledek ověření':$('verd').textContent,
+  'Max. výška letu':hm||'—','Zóny v místě':z,'Souřadnice':ll,'Mapa':map};
+ if(isMail){data.email=c;data._autoresponse=`Dobrý den,
+
+děkuji za poptávku. Mám ji evidovanou a do dvou pracovních dnů se vám ozvu s postupem, termínem a cenou.
+
+Shrnutí poptávky
+Služba: ${$('typ').value}
+Místo: ${ll}
+Mapa: ${map}
+Předběžné ověření lokality: ${$('verd').textContent}${$('note').value.trim()?`
+Vaše poznámka: ${$('note').value.trim()}`:''}
+
+Předběžné ověření vychází ze zeměpisných zón ŘLP ČR a je orientační, lokalitu před letem vždy ověřím.
+
+S pozdravem
+Vít Buřil
+měření a mapování dronem
++420 775 205 125 · vitburil@domsi.cz · https://dron.domsi.cz
+Fakturace: DOMSI, s.r.o., IČO 23862416`}
+ try{const r=await fetch('https://formsubmit.co/ajax/'+EMAIL,{signal:ctl.signal,method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(data)});
+  if(!r.ok)throw 0;$('msg').textContent=isMail?'Děkuji, poptávka je odeslaná. Potvrzení najdete v e-mailu, ozvu se do dvou pracovních dnů.':'Děkuji, poptávka je odeslaná. Ozvu se do dvou pracovních dnů.';$('cont').value='';$('note').value='';
  }catch(_){$('msg').textContent='Odeslání se nepovedlo. Napište mi prosím na '+EMAIL+' nebo zavolejte +420 775 205 125.'}
  finally{clearTimeout(tm);btn.disabled=false;btn.textContent='Poptat měření v tomto místě'}
 }
