@@ -173,7 +173,7 @@ html{scroll-behavior:smooth;scroll-padding-top:70px}
 .zl li i{width:10px;height:10px;border-radius:3px;margin-top:6px}
 .zl b{display:block;color:var(--ink);font-weight:600}
 .q{display:grid;gap:10px;margin-top:auto;padding-top:18px;border-top:1px solid var(--line)}
-.q input,.q select{font:16px Inter,sans-serif;border:1px solid #cfd4d7;border-radius:10px;padding:0 12px;height:46px;width:100%;background:#fff;color:var(--ink)}
+.q textarea:focus-visible{outline:3px solid #6aa7ff;outline-offset:2px}.q textarea{font:16px Inter,sans-serif;border:1px solid #cfd4d7;border-radius:10px;padding:10px 12px;width:100%;resize:vertical;min-height:84px;color:var(--ink);background:#fff}.q input,.q select{font:16px Inter,sans-serif;border:1px solid #cfd4d7;border-radius:10px;padding:0 12px;height:46px;width:100%;background:#fff;color:var(--ink)}
 .q .btn{justify-content:center;background:var(--g);color:#fff;border:0}
 .q p{margin:0;font-size:13px;color:var(--mute)}.q .src{font-size:12px}.zl .vl{display:block;font-size:12px;color:#8a9196;margin-top:2px}.zl{max-height:300px;overflow:auto}
 @media(max-width:900px){.tool{grid-template-columns:minmax(0,1fr)}.side{border-left:0;border-top:1px solid var(--line)}.map{min-height:460px}}
@@ -194,6 +194,7 @@ html{scroll-behavior:smooth;scroll-padding-top:70px}
       <form class="q" id="q">
         <select id="typ" aria-label="Služba"><option>Objem zeminy / materiálu</option><option>Termovize budovy nebo střechy</option><option>Termovize fotovoltaiky</option><option>Ortofotomapa</option><option>Zaměření terénu / 3D model</option></select>
         <input id="cont" placeholder="Telefon nebo e-mail" aria-label="Telefon nebo e-mail" autocomplete="email">
+        <textarea id="note" rows="3" placeholder="Poznámka nebo dotaz (nepovinné), např. termín, rozsah, co potřebujete zjistit" aria-label="Poznámka nebo dotaz"></textarea>
         <button class="btn" type="submit">Poptat měření v tomto místě</button>
         <p id="msg">Ozvu se do dvou pracovních dnů.</p><p class="src" id="src">Zdroj zón: ŘLP ČR. Posouzení je orientační, závazné jsou podmínky vyhlášených zón a před letem lokalitu vždy ověřím.</p>
       </form>
@@ -347,8 +348,8 @@ document.addEventListener('click',e=>{if(!e.target.closest('#sres,#srch'))$('sre
 // odeslání poptávky (FormSubmit → e-mail)
 async function send(){
  const z=[...$('zl').querySelectorAll('b')].map(b=>b.textContent).join(', ')||'žádné';
- try{const r=await fetch('https://formsubmit.co/ajax/'+EMAIL,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({_subject:'Poptávka měření dronem (web)',_template:'table',Sluzba:$('typ').value,Kontakt:$('cont').value,Souradnice:`${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}`,Mapa:`https://mapy.cz/zakladni?x=${pt.lng.toFixed(6)}&y=${pt.lat.toFixed(6)}&z=17&source=coor&id=${pt.lng.toFixed(6)}%2C${pt.lat.toFixed(6)}`,Vysledek:$('verd').textContent,Zony:z})});
-  if(!r.ok)throw 0;$('msg').textContent='Děkujeme, poptávka je odeslaná. Ozvu se do dvou pracovních dnů.';$('cont').value='';
+ try{const r=await fetch('https://formsubmit.co/ajax/'+EMAIL,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({_subject:'Poptávka měření dronem (web)',_template:'table',Sluzba:$('typ').value,Kontakt:$('cont').value,Poznamka:$('note').value||'—',Souradnice:`${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}`,Mapa:`https://mapy.cz/zakladni?x=${pt.lng.toFixed(6)}&y=${pt.lat.toFixed(6)}&z=17&source=coor&id=${pt.lng.toFixed(6)}%2C${pt.lat.toFixed(6)}`,Vysledek:$('verd').textContent,Zony:z})});
+  if(!r.ok)throw 0;$('msg').textContent='Děkujeme, poptávka je odeslaná. Ozvu se do dvou pracovních dnů.';$('cont').value='';$('note').value='';
  }catch(_){$('msg').textContent='Odeslání se nepovedlo. Napište mi prosím na '+EMAIL+' nebo zavolejte +420 775 205 125.'}
 }
 $('q').addEventListener('submit',e=>{e.preventDefault();$('msg').textContent=!pt?'Nejdřív prosím klikněte do mapy na místo měření.':!$('cont').value?'Doplňte prosím telefon nebo e-mail.':(send(),'Odesílám…')});
