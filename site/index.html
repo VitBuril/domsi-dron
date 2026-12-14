@@ -167,7 +167,7 @@ html{scroll-behavior:smooth;scroll-padding-top:70px}
 .res{border-radius:14px;padding:16px 18px;background:var(--soft)}
 .res .v{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:600}
 .res .v i{width:12px;height:12px;border-radius:50%;background:#b8bec2;box-shadow:0 0 0 4px rgba(0,0,0,.05)}
-.res p{margin:6px 0 0;font-size:14px;color:var(--mute)}.res .hm{color:var(--ink);font-weight:600}.res .hm:empty{display:none}.zl li.i{opacity:.8}
+.res p{margin:6px 0 0;font-size:14px;color:var(--mute)}.res .hm{color:var(--ink);font-weight:600}.res .hm:empty,.res .dr:empty{display:none}.res .dr{font-size:12px!important}.zl li.i{opacity:.8}
 .zl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .zl li{display:grid;grid-template-columns:10px minmax(0,1fr);gap:12px;font-size:14px;color:var(--mute)}
 .zl li i{width:10px;height:10px;border-radius:3px;margin-top:6px}
@@ -189,7 +189,7 @@ html{scroll-behavior:smooth;scroll-padding-top:70px}
     </div>
     <aside class="side" aria-live="polite">
       <div class="seg" id="seg" hidden role="group" aria-label="Velikost dronu"><button type="button" data-c="a12" aria-pressed="true">Malý dron</button><button type="button" data-c="a3" aria-pressed="false">Větší dron</button></div>
-      <div class="res"><div class="v"><i id="dot"></i><span id="verd">Vyberte místo v mapě</span></div><p id="vsub">Výsledek se ukáže hned po kliknutí.</p><p class="hm" id="hmax"></p></div>
+      <div class="res"><div class="v"><i id="dot"></i><span id="verd">Vyberte místo v mapě</span></div><p id="vsub">Výsledek se ukáže hned po kliknutí.</p><p class="hm" id="hmax"></p><p class="dr" id="drn"></p></div>
       <ul class="zl" id="zl"></ul>
       <form class="q" id="q">
         <select id="typ" aria-label="Služba"><option>Objem zeminy / materiálu</option><option>Termovize budovy nebo střechy</option><option>Termovize fotovoltaiky</option><option>Ortofotomapa</option><option>Zaměření terénu / 3D model</option></select>
@@ -237,12 +237,12 @@ const EMAIL='vitburil@domsi.cz';
 const C=['#2e9d5b','#e08a1e','#d64541'];
 // Pravidla zón podle vyhlášek ÚCL (LKR310–LKR320). sev: 0 = vyřeší běžná příprava, 1 = nutný souhlas/koordinace, 2 = individuální posouzení
 const RULES=[
- ['LKR311A',1,'Železnice','Místo je přímo u kolejí. Let je možný se souhlasem Správy železnic, o který požádám.'],
- ['LKR311B',1,'Okolí železnice (do 60 m)','Let je možný se souhlasem Správy železnic, o který požádám. Často stačí vést trasu mimo pás u trati.'],
- ['LKR311C',1,'Vlečka nebo místní dráha','Let je možný se souhlasem provozovatele dráhy, o který požádám.'],
- ['LKR311D',1,'Okolí vlečky (do 60 m)','Let je možný se souhlasem provozovatele dráhy, o který požádám.'],
+ ['LKR311A',2,'Železnice','U kolejí platí přísnější podmínky: souhlas Správy železnic, pojištění a kvalifikace pilota. Posoudím individuálně.'],
+ ['LKR311B',2,'Okolí železnice (do 60 m)','U trati platí přísnější podmínky včetně souhlasu Správy železnic. Často stačí vést let mimo pás u trati, posoudím individuálně.'],
+ ['LKR311C',2,'Vlečka nebo místní dráha','U kolejí platí přísnější podmínky včetně souhlasu provozovatele dráhy. Posoudím individuálně.'],
+ ['LKR311D',2,'Okolí vlečky (do 60 m)','U kolejí platí přísnější podmínky. Často stačí vést let mimo pás u vlečky, posoudím individuálně.'],
  ['LKR312A',1,'Elektrická stanice','Let je možný se souhlasem provozovatele stanice, o který požádám.'],
- ['LKR312B',1,'Vedení velmi vysokého napětí','Let je možný se souhlasem provozovatele sítě, o který požádám.'],
+ ['LKR312B',1,'Vedení velmi vysokého napětí','Let předem ohlásím provozovateli sítě a vyřídím jeho podmínky.'],
  ['LKR313',1,'Vodní zdroj','Ochranné pásmo nádrže s pitnou vodou. Podmínky ověřím předem.'],
  ['LKR314A',0,'Okolí letiště','Do povolené výšky se létá bez koordinace.'],
  ['LKR314C',0,'Okolí Letiště Praha','Do povolené výšky se létá bez koordinace.'],
@@ -305,6 +305,8 @@ const pinIcon=L.divIcon({className:'',html:'<svg width="30" height="40" viewBox=
 let marker=null,layer=L.layerGroup().addTo(map),cat='a12',pt=null,last=[];
 const V=[['Měření je možné','V místě nejsou omezení, která by měření bránila.'],['Měření je možné po vyřízení souhlasu','Souhlas vyřídím za vás. Příprava se tím prodlouží zhruba o 1–3 týdny.'],['Nutné individuální posouzení','V místě platí přísnější podmínky. Ozvu se s možnostmi, často existuje řešení.']];
 const CZ=[[48.55,12.09],[51.06,18.86]];
+// dron, který na danou službu použiji (podle něj se hodnotí)
+const DRONE={'Objem zeminy / materiálu':'mapovací dron do 900 g','Termovize budovy nebo střechy':'termovizní dron do 900 g','Termovize fotovoltaiky':'termovizní dron do 900 g','Ortofotomapa':'mapovací dron do 900 g','Zaměření terénu / 3D model':'mapovací dron do 900 g'};
 function render(){
  if(!pt)return;
  const seen=new Set(),act=[],info=[];let h=120;
@@ -314,7 +316,7 @@ function render(){
  if(h<=0)act.push({z:{s:1,n:'Těsně u letiště',d:'Let je možný po koordinaci s řízením letového provozu, kterou zajistím.'}});
  const lv=act.reduce((m,o)=>Math.max(m,o.z.s),0);
  $('dot').style.background=C[lv];$('verd').textContent=V[lv][0];$('vsub').textContent=V[lv][1];
- const hb=$('hmax');hb.textContent=h>0?`Maximální výška letu v tomto místě: ${h} m nad terénem`+(h<120?' (u letiště)':''):'';
+ const hb=$('hmax');hb.textContent=h>0?`Maximální výška letu v tomto místě: ${h} m nad terénem`+(h<120?' (u letiště)':''):'';$('drn').textContent='Vyhodnoceno pro '+(DRONE[$('typ').value]||'dron do 900 g')+' (podkategorie A1).';
  layer.clearLayers();
  act.filter(o=>o.r).forEach(o=>{const r=o.r;L.geoJSON({type:r[3]==='P'?'Polygon':'MultiPolygon',coordinates:r[4]},{interactive:false,style:{color:C[o.z.s],weight:1.5,opacity:.8,fillOpacity:.12}}).addTo(layer)});
  const ul=$('zl');ul.innerHTML='';
@@ -331,6 +333,7 @@ async function pick(lat,lng){
  try{last=await zonesAt(lat,lng);await Promise.race([el,new Promise(r=>setTimeout(r,2500))]);render()}catch(e){$('dot').style.background='#b8bec2';$('verd').textContent='Zóny se nepodařilo načíst';$('vsub').textContent='Zkuste to prosím znovu, nebo mi pošlete poptávku a místo ověřím.'}
 }
 map.on('click',e=>pick(e.latlng.lat,e.latlng.lng));
+$('typ').addEventListener('change',render);
 
 // hledání adresy (OpenStreetMap Nominatim)
 $('srch').addEventListener('submit',async e=>{
