@@ -269,7 +269,7 @@ const ZD={
 };
 const AREA={P:['Zakázaný prostor','Let zakázán.',2],R:['Omezený prostor','Let za zvláštních podmínek. Ověřím.',1],D:['Nebezpečný prostor','Může být aktivní vojenská nebo jiná činnost. Ověřím aktivaci.',1],TSA:['Vyhrazený prostor','Ověřím aktivaci prostoru v den letu.',1],TRA:['Vyhrazený prostor','Ověřím aktivaci prostoru v den letu.',1],TMA:['Koncová řízená oblast','Platí výškové omezení.',1]};
 function info(pub,ident,vl){
- if(pub.startsWith('LKR320')){const k=(ident.match(/^LK([PRD])/)||[])[1]||(ident.match(/^(TSA|TRA|TMA)/)||[])[1];const a=AREA[k]||['Letecký prostor','Ověřím podmínky.',1];return[a[0]+' '+ident,a[1],a[2]]}
+ if(pub.startsWith('LKR320')){const k=(ident.match(/^LK([PRD])\d/)||[])[1]||(ident.match(/^(TSA|TRA|TMA)/)||[])[1];const a=AREA[k]||['Řízený vzdušný prostor','Platí výškové omezení prostoru. Ověřím.',1];return[a[0]+' '+ident,a[1],a[2]]}
  const key=Object.keys(ZD).filter(k=>pub.startsWith(k)).sort((a,b)=>b.length-a.length)[0];
  const z=key?ZD[key]:[pub,'Zeměpisná zóna s podmínkami. Ověřím.',1];
  return [z[0],z[1]+(key&&key.startsWith('GRID')?' '+vl:''),z[2],z[3]];
@@ -278,7 +278,12 @@ function info(pub,ident,vl){
 const ring=(r,x,y)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[d,e]=r[j];if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)c=!c}return c};
 const inPoly=(p,x,y)=>ring(p[0],x,y)&&!p.slice(1).some(h=>ring(h,x,y));
 const hit=(t,c,x,y)=>t==='P'?inPoly(c,x,y):c.some(p=>inPoly(p,x,y));
-let IDX=null;const cache={};
+let IDX=null;const cache={};let ELEV=null;
+// spodní hranice prostoru v metrech: {m, ref:'AGL'|'AMSL'}
+function lower(vl){const t=(vl||'').split(' - ')[0].trim().toUpperCase();if(!t||t==='GND'||t==='SFC')return{m:0,ref:'AGL'};
+ let m=t.match(/^FL\s*(\d+)/);if(m)return{m:+m[1]*30.48,ref:'AMSL'};
+ m=t.match(/^([\d.]+)\s*(FT|M)\s*(AMSL|MSL|AGL)?/);if(m){const v=+m[1]*(m[2]==='FT'?0.3048:1);return{m:v,ref:m[3]==='AGL'?'AGL':'AMSL'}}return null}
+function highAbove(vl){const l=lower(vl);if(!l)return false;const agl=l.ref==='AGL'?l.m:(ELEV==null?null:l.m-ELEV);return agl!=null&&agl>150}
 const getJSON=u=>fetch(u).then(r=>{if(!r.ok)throw r.status;return r.json()});
 const ready=getJSON('zony/index.json').then(j=>{IDX=j;$('src').textContent=`Zdroj zón: ŘLP ČR${j.vydani?', vydání '+j.vydani:''}. Posouzení je orientační, závazné jsou podmínky vyhlášených zón a před letem lokalitu vždy ověřím.`;if(Object.keys(j.publikace).some(p=>(info(p,'','')[3])==='a3'))$('seg').hidden=false}).catch(()=>{});
 async function zonesAt(lat,lng){
@@ -301,7 +306,7 @@ const V=[['Bez omezení','Místo neleží v žádné zeměpisné zóně pro dron
 function render(){
  if(!pt)return;
  const seen=new Set(),list=[];
- last.forEach(r=>{const z=info(r[0],r[1],r[2]);if(z[3]&&z[3]!==cat)return;const key=z[0]+'|'+z[1];if(seen.has(key))return;seen.add(key);list.push({z,r})});
+ last.forEach(r=>{let z=info(r[0],r[1],r[2]);if(z[3]&&z[3]!==cat)return;if(highAbove(r[2]))z=[z[0],'Začíná vysoko nad maximální výškou letu dronu (120 m), měření neomezuje.',0];const key=z[0]+'|'+z[1];if(seen.has(key))return;seen.add(key);list.push({z,r})});
  const lv=list.reduce((m,o)=>Math.max(m,o.z[2]),0);
  $('dot').style.background=C[lv];$('verd').textContent=V[lv][0];$('vsub').textContent=V[lv][1];
  layer.clearLayers();
@@ -313,7 +318,8 @@ async function pick(lat,lng){
  pt={lat,lng};$('hint').style.display='none';
  if(marker)marker.setLatLng([lat,lng]);else marker=L.marker([lat,lng],{icon:pinIcon,keyboard:false}).addTo(map);
  $('verd').textContent='Ověřuji zóny…';$('vsub').textContent=`${lat.toFixed(5)} N, ${lng.toFixed(5)} E`;$('zl').innerHTML='';layer.clearLayers();
- try{last=await zonesAt(lat,lng);render()}catch(e){$('dot').style.background='#b8bec2';$('verd').textContent='Zóny se nepodařilo načíst';$('vsub').textContent='Zkuste to prosím znovu, nebo mi pošlete poptávku a místo ověřím.'}
+ ELEV=null;const el=fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lng}`).then(r=>r.json()).then(j=>{ELEV=j.elevation&&j.elevation[0]}).catch(()=>{});
+ try{last=await zonesAt(lat,lng);await Promise.race([el,new Promise(r=>setTimeout(r,2500))]);render()}catch(e){$('dot').style.background='#b8bec2';$('verd').textContent='Zóny se nepodařilo načíst';$('vsub').textContent='Zkuste to prosím znovu, nebo mi pošlete poptávku a místo ověřím.'}
 }
 map.on('click',e=>pick(e.latlng.lat,e.latlng.lng));
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{cat=b.dataset.c;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}));
