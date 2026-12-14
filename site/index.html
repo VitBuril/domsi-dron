@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOMSI – měření z dronu</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<meta name="description" content="DOMSI – měření dronem: objemy zeminy, termovize, ortofotomapy a zaměření terénu. Ověřte si, zda se ve vaší lokalitě dá s dronem létat.">
+<meta name="claude:search" content="Prezentační web služby měření z dronu pro stavby a investory: objemy zeminy, termovize, ortofotomapy a zaměření terénu. Tmavý úvod s 3D modelem terénu a deponie, ukázka výškového modelu s protokolem, postup zakázky a mapa, kam investor klikne a uvidí, jaké zeměpisné zóny pro drony v místě platí, s krátkou poptávkou.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--g:#0d1113;--g2:#161c1f;--ink:#14191c;--mute:#5d676d;--line:#e3e6e8;--soft:#f4f5f6;--sand:#e9d8a6;--ok:#2e9d5b;--warn:#e08a1e;--bad:#d64541}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.02em;line-height:1.08}
+h2{font-size:clamp(30px,4vw,44px)}
+.w{max-width:1200px;margin:0 auto;padding:0 clamp(18px,4vw,40px)}
+section{padding:clamp(64px,9vw,120px) 0}
+.lead{font-size:18px;color:var(--mute);max-width:60ch;margin:16px 0 0}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:50px;padding:0 24px;border-radius:999px;font:600 15px Inter,sans-serif;text-decoration:none;border:1px solid transparent;cursor:pointer}
+.btn.s{background:var(--sand);color:var(--g)}.btn.o{border-color:rgba(255,255,255,.35);color:#fff}
+.btn:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #6aa7ff;outline-offset:2px}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:absolute;inset:0 0 auto;z-index:5;color:#fff}
+.top .w{display:flex;align-items:center;gap:28px;min-height:76px}
+.wm{display:flex;align-items:baseline;gap:12px;text-decoration:none;color:#fff}
+.wm b{font:600 24px "Playfair Display",serif;letter-spacing:.02em}
+.wm span{font-size:13px;opacity:.7;border-left:1px solid rgba(255,255,255,.3);padding-left:12px}
+.top nav{margin-left:auto;display:flex;gap:28px;font-size:15px}
+.top nav a{color:#fff;opacity:.75;text-decoration:none}.top nav a:hover{opacity:1}
+@media(max-width:820px){.top nav{display:none}}
+.hero{position:relative;background:var(--g) url(hero.jpg) 62% 50%/cover no-repeat;color:#fff;min-height:min(92vh,820px);display:flex;align-items:center}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--g) 18%,rgba(13,17,19,.75) 45%,rgba(13,17,19,0) 75%),linear-gradient(0deg,var(--g),rgba(13,17,19,0) 30%),radial-gradient(120% 90% at 70% 45%,rgba(13,17,19,0) 55%,var(--g) 100%)}
+.hero .w{position:relative;width:100%;padding-top:110px;padding-bottom:70px}
+.hero h1{font-size:clamp(40px,6vw,72px);max-width:12ch}
+.hero p{font-size:19px;color:rgba(255,255,255,.75);max-width:46ch;margin:22px 0 34px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.chip{position:absolute;right:clamp(18px,10vw,170px);top:52%;background:rgba(13,17,19,.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:14px 18px;font-size:13px;color:rgba(255,255,255,.75)}
+.chip b{display:block;color:#fff;font-size:26px;font-weight:600;letter-spacing:-.02em}
+.chip i{font-style:normal;color:var(--sand)}
+.facts{position:relative;display:flex;gap:clamp(20px,5vw,64px);flex-wrap:wrap;margin-top:56px;padding-top:26px;border-top:1px solid rgba(255,255,255,.14);font-size:14px;color:rgba(255,255,255,.6)}
+.facts b{display:block;color:#fff;font-size:16px;font-weight:600}
+@media(max-width:820px){.hero{background-position:70% 30%}.hero::before{background:linear-gradient(180deg,rgba(13,17,19,.55),var(--g) 70%)}.chip{display:none}}
+</style>
+<header class="top"><div class="w">
+  <a class="wm" href="#top"><b>DOMSI</b><span>Měření dronem</span></a>
+  <nav><a href="#sluzby">Služby</a><a href="#vystupy">Výstupy</a><a href="#postup">Postup</a><a href="#lokalita">Ověření lokality</a><a href="#kontakt">Kontakt</a></nav>
+</div></header>
+<section class="hero" id="top"><div class="w">
+  <h1>Přesná data o vaší stavbě. Z&nbsp;dronu.</h1>
+  <p>Objemy zeminy, termovize, ortofotomapy a zaměření terénu. Od náletu po protokol, který můžete předložit investorovi i zhotoviteli.</p>
+  <div class="cta"><a class="btn s" href="#lokalita">Ověřit lokalitu</a><a class="btn o" href="#vystupy">Ukázka výstupu</a></div>
+  <div class="facts"><div><b>Praha a Středočeský kraj</b>po dohodě celá ČR</div><div><b>Protokol + 3D model</b>PDF i interaktivní náhled</div><div><b>DOMSI, s.r.o.</b>elektro, správa a měření</div></div>
+</div>
+<div class="chip">Deponie A · ukázka<b>1 248 m³</b><i>objem nad terénem</i></div>
+</section>
+
+<style>
+.svc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-top:48px}
+.svc article{background:#fff;padding:30px 26px 32px;display:flex;flex-direction:column;gap:10px}
+.svc svg{width:30px;height:30px;color:var(--ink)}
+.svc h3{font-size:21px;margin-top:8px}
+.svc p{margin:0;color:var(--mute);font-size:15px;flex:1}
+.svc small{font-size:13px;color:var(--ink);font-weight:500;padding-top:12px;border-top:1px solid var(--line)}
+</style>
+<section id="sluzby"><div class="w">
+  <h2>Co pro vás změříme</h2>
+  <p class="lead">Každá zakázka končí výstupem, se kterým se dá dál pracovat: protokolem s výpočtem a daty pro projektanta.</p>
+  <div class="svc" id="svc"></div>
+</div></section>
+
+<style>
+#vystupy{background:var(--soft)}
+.out{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(24px,4vw,56px);align-items:center;margin-top:48px}
+.dem{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 20px 50px rgba(13,17,19,.14)}
+.dem img{display:block;width:100%;height:auto;aspect-ratio:1}
+.dem .lab{position:absolute;left:41%;top:34%;background:#fff;border-radius:10px;padding:8px 12px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.dem .lab b{display:block;font-size:18px}
+.dem .leg{position:absolute;left:16px;bottom:16px;right:16px;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.92);border-radius:10px;padding:8px 12px;font-size:12px;color:var(--mute)}
+.dem .leg i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#2b4a6f,#3f8f8a,#9cc28a,#f0d77c,#e08a4a,#b8463a)}
+.rep{background:#fff;border-radius:18px;padding:28px;border:1px solid var(--line)}
+.rep .h{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--mute);padding-bottom:16px;border-bottom:1px solid var(--line)}
+.rep h3{font-size:20px;margin:18px 0 6px}
+.rep dl{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:14px 0 0;font-size:15px}
+.rep dt,.rep dd{padding:9px 0;border-bottom:1px solid var(--line);margin:0}.rep dd{font-weight:600;text-align:right}
+.rep .tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:18px;background:var(--g);color:#fff;border-radius:12px;padding:16px 18px}
+.rep .tot b{font-size:28px;letter-spacing:-.02em}
+.files{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.files span{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin:12px 0 0}
+@media(max-width:860px){.out{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="vystupy"><div class="w">
+  <h2>Výstup, který obstojí u investora</h2>
+  <p class="lead">Z několika set leteckých snímků vznikne přesný 3D model terénu. Vymezíme deponii, spočítáme objem a vše shrneme do protokolu.</p>
+  <div class="out">
+    <figure class="dem" style="margin:0"><img src="dem.jpg" alt="Výškový model staveniště s vrstevnicemi, výkopem a vyznačenou deponií"><div class="lab">Deponie A<b>1 248 m³</b></div><div class="leg">nižší<i></i>vyšší</div></figure>
+    <div class="rep">
+      <div class="h"><span>Protokol o výpočtu objemu</span><span>č. 2026-014</span></div>
+      <h3>Deponie zeminy SO 02</h3>
+      <dl><dt>Datum snímkování</dt><dd>12. 11. 2026</dd><dt>Plocha deponie</dt><dd>1 930 m²</dd><dt>Referenční plocha</dt><dd>okolní terén</dd><dt>Snímků / vlícovacích bodů</dt><dd>214 / 5</dd></dl>
+      <div class="tot"><span>Objem nad terénem</span><b>1 248 m³</b></div>
+      <div class="files"><span>Protokol PDF</span><span>3D model online</span><span>Ortofoto GeoTIFF</span><span>LandXML</span><span>Mračno bodů</span></div>
+      <p class="note">Ukázková data, nejde o skutečnou zakázku.</p>
+    </div>
+  </div>
+</div></section>
+
+<style>
+#postup{background:var(--g);color:#fff}
+#postup .lead{color:rgba(255,255,255,.65)}
+.steps{list-style:none;padding:0;margin:52px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:20px;counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding-top:26px;border-top:1px solid rgba(255,255,255,.18)}
+.steps li::before{content:counter(s);position:absolute;top:-14px;left:0;width:28px;height:28px;border-radius:50%;background:var(--sand);color:var(--g);font-weight:700;font-size:14px;display:grid;place-items:center}
+.steps b{display:block;font-size:18px;margin-bottom:6px}
+.steps span{font-size:15px;color:rgba(255,255,255,.62)}
+</style>
+<section id="postup"><div class="w">
+  <h2>Jak zakázka probíhá</h2>
+  <p class="lead">Od poptávky po protokol obvykle několik pracovních dní, podle počasí a podmínek v lokalitě.</p>
+  <ol class="steps" id="steps"></ol>
+</div></section>
+
+<style>
+.tool{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,5fr);margin-top:44px;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 20px 50px rgba(13,17,19,.08)}
+.map{position:relative;background:#f2f1ec;min-height:540px}
+#map{position:absolute;inset:0;z-index:0}.srch svg{flex:none}.srch input{border:0;outline:0;font:16px Inter,sans-serif;flex:1;height:42px;background:none;color:var(--ink)}.sres{position:absolute;top:62px;left:60px;right:14px;max-width:420px;list-style:none;margin:0;padding:0;background:#fff;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.16);z-index:1000;overflow:hidden}.sres li{padding:10px 12px;font-size:14px;cursor:pointer;border-top:1px solid var(--line)}.sres li:first-child{border:0}.sres li:hover,.sres li:focus{background:var(--soft)}.leaflet-container{font:inherit;background:#f2f1ec;cursor:crosshair}
+.srch{z-index:1000;position:absolute;top:14px;left:60px;right:14px;max-width:360px;display:flex;align-items:center;gap:8px;background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.14);padding:0 12px;height:44px;font-size:15px;color:var(--mute)}
+.zm{position:absolute;top:14px;right:14px;display:grid;background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.14);overflow:hidden}
+.zm span{width:40px;height:40px;display:grid;place-items:center;font-size:20px;color:var(--ink)}.zm span+span{border-top:1px solid var(--line)}
+.attr{position:absolute;right:8px;bottom:6px;font-size:11px;color:#7a7f83;background:rgba(255,255,255,.75);padding:1px 6px;border-radius:4px}
+.hint{z-index:1000;position:absolute;left:50%;bottom:28px;transform:translateX(-50%);background:var(--g);color:#fff;font-size:14px;padding:9px 16px;border-radius:999px;pointer-events:none;white-space:nowrap}
+.side{padding:26px;display:flex;flex-direction:column;gap:18px;background:#fff;border-left:1px solid var(--line)}
+.seg[hidden]{display:none}.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:10px;padding:4px}
+.seg button{border:0;background:none;border-radius:8px;min-height:40px;font:500 14px Inter,sans-serif;color:var(--mute);cursor:pointer}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.res{border-radius:14px;padding:16px 18px;background:var(--soft)}
+.res .v{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:600}
+.res .v i{width:12px;height:12px;border-radius:50%;background:#b8bec2;box-shadow:0 0 0 4px rgba(0,0,0,.05)}
+.res p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.zl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.zl li{display:grid;grid-template-columns:10px minmax(0,1fr);gap:12px;font-size:14px;color:var(--mute)}
+.zl li i{width:10px;height:10px;border-radius:3px;margin-top:6px}
+.zl b{display:block;color:var(--ink);font-weight:600}
+.q{display:grid;gap:10px;margin-top:auto;padding-top:18px;border-top:1px solid var(--line)}
+.q input,.q select{font:16px Inter,sans-serif;border:1px solid #cfd4d7;border-radius:10px;padding:0 12px;height:46px;width:100%;background:#fff;color:var(--ink)}
+.q .btn{justify-content:center;background:var(--g);color:#fff;border:0}
+.q p{margin:0;font-size:13px;color:var(--mute)}.q .src{font-size:12px}.zl .vl{display:block;font-size:12px;color:#8a9196;margin-top:2px}.zl{max-height:300px;overflow:auto}
+@media(max-width:900px){.tool{grid-template-columns:minmax(0,1fr)}.side{border-left:0;border-top:1px solid var(--line)}.map{min-height:460px}}
+</style>
+<section id="lokalita"><div class="w">
+  <h2>Dá se u vás s dronem létat?</h2>
+  <p class="lead">Klikněte do mapy na místo měření. Podle zeměpisných zón pro drony, které zveřejňuje ŘLP ČR, hned uvidíte, jestli je let bez omezení, nebo co je potřeba zajistit.</p>
+  <div class="tool">
+    <div class="map"><div id="map" role="application" aria-label="Mapa České republiky, kliknutím vyberete místo měření"></div>
+      <form class="srch" id="srch"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg><input id="sq" placeholder="Hledat adresu nebo obec" aria-label="Hledat adresu nebo obec" autocomplete="off"></form>
+      <ul class="sres" id="sres"></ul>
+      <span class="hint" id="hint">Klikněte na místo měření</span>
+    </div>
+    <aside class="side" aria-live="polite">
+      <div class="seg" id="seg" hidden role="group" aria-label="Velikost dronu"><button type="button" data-c="a12" aria-pressed="true">Malý dron</button><button type="button" data-c="a3" aria-pressed="false">Větší dron</button></div>
+      <div class="res"><div class="v"><i id="dot"></i><span id="verd">Vyberte místo v mapě</span></div><p id="vsub">Výsledek se ukáže hned po kliknutí.</p></div>
+      <ul class="zl" id="zl"></ul>
+      <form class="q" id="q">
+        <select id="typ" aria-label="Služba"><option>Objem zeminy / materiálu</option><option>Termovize budovy nebo střechy</option><option>Termovize fotovoltaiky</option><option>Ortofotomapa</option><option>Zaměření terénu / 3D model</option></select>
+        <input id="cont" placeholder="Telefon nebo e-mail" aria-label="Telefon nebo e-mail" autocomplete="email">
+        <button class="btn" type="submit">Poptat měření v tomto místě</button>
+        <p id="msg">Ozveme se do dvou pracovních dnů.</p><p class="src" id="src">Zdroj zón: ŘLP ČR. Posouzení je orientační, závazné jsou podmínky vyhlášených zón a před letem lokalitu vždy ověříme.</p>
+      </form>
+    </aside>
+  </div>
+</div></section>
+
+<style>
+#kontakt{background:var(--g);color:#fff;padding:clamp(56px,7vw,88px) 0 36px}
+#kontakt .w{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;align-items:end}
+#kontakt p{color:rgba(255,255,255,.65)}
+#kontakt dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 24px;font-size:16px}
+#kontakt dt{color:rgba(255,255,255,.5)}#kontakt dd{margin:0}
+#kontakt a{color:#fff}
+.foot{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.14);padding-top:20px;font-size:13px;color:rgba(255,255,255,.45);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:760px){#kontakt .w{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="kontakt"><div class="w">
+  <div><h2>Domluvíme měření?</h2><p class="lead">Pošlete místo a co potřebujete vědět. Ozveme se s postupem, termínem a cenou.</p><div class="cta" style="margin-top:26px"><a class="btn s" href="tel:+420773703460">+420 773 703 460</a><a class="btn o" href="mailto:info@domsi.cz">info@domsi.cz</a></div></div>
+  <dl><dt>Firma</dt><dd>DOMSI, s.r.o.</dd><dt>Adresa</dt><dd>Branická 69/66, 147 00 Praha 4</dd><dt>IČO</dt><dd>23862416</dd><dt>Web</dt><dd><a href="https://www.domsi.cz">domsi.cz</a></dd></dl>
+  <div class="foot"><span>© 2026 DOMSI, s.r.o.</span><span>Elektro · správa nemovitostí · měření dronem</span></div>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),NS='http://www.w3.org/2000/svg';
+const IC={
+ vol:'<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2 25 C8 14 12 9 16 9 C20 9 24 15 28 25Z"/><path d="M2 25h26"/></svg>',
+ term:'<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 4v14"/><circle cx="15" cy="22" r="4"/><path d="M19 8h4M19 12h3"/></svg>',
+ orto:'<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="24" height="24" rx="2"/><path d="M3 12h24M12 3v24"/></svg>',
+ geo:'<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 22c4-2 6-8 10-8s5 5 9 5 5-3 5-3"/><path d="M3 27h24"/></svg>'
+};
+const SVC=[["vol","Objemy zeminy","Kubatury deponií, výkopů a násypů. Porovnání dvou termínů ukáže, kolik se odvezlo.","Protokol + 3D model"],["term","Termovize","Úniky tepla na střechách a fasádách, vadné panely fotovoltaiky.","Termoprotokol s označenými vadami"],["orto","Ortofotomapy","Aktuální a měřitelný letecký snímek pozemku nebo stavby.","GeoTIFF, PDF v měřítku"],["geo","Zaměření terénu","Model terénu, vrstevnice a mračno bodů v souřadnicích.","DMT, LandXML pro projektanta"]];
+$('svc').innerHTML=SVC.map(s=>`<article>${IC[s[0]]}<h3>${s[1]}</h3><p>${s[2]}</p><small>${s[3]}</small></article>`).join('');
+const ST=[["Poptávka","Kliknete do mapy a necháte kontakt."],["Příprava","Ověříme zóny, zajistíme souhlasy a naplánujeme let."],["Nálet","Rozmístíme vlícovací body, dron nasnímkuje plochu."],["Zpracování","Ze snímků vznikne 3D model a výpočet."],["Protokol","PDF, 3D model a data pro projektanta."]];
+$('steps').innerHTML=ST.map(s=>`<li><b>${s[0]}</b><span>${s[1]}</span></li>`).join('');
+
+// ===== Mapa a vyhodnocení zón ŘLP =====
+const EMAIL='info@domsi.cz';
+const C=['#2e9d5b','#e08a1e','#d64541'];
+// Popisy zón podle čísla publikace ŘLP: [název, co to znamená, závažnost 0–2, jen pro kategorii]
+const ZD={
+ LKR311A:['Železniční zóna vnitřní','Méně než 5 m od kolejí. Let obvykle jen se souhlasem správce dráhy.',2],
+ LKR311B:['Železniční zóna vnější','5–60 m od kolejí. Platí podmínky, většinou řešitelné trasou letu nebo souhlasem správce dráhy.',1],
+ LKR311C:['Železniční zóna vnitřní','Méně než 5 m od kolejí. Let obvykle jen se souhlasem provozovatele dráhy.',2],
+ LKR311D:['Železniční zóna vnější','5–60 m od kolejí. Platí podmínky, většinou řešitelné trasou letu nebo souhlasem.',1],
+ LKR312A:['Elektrická stanice 110 kV a více','Let je podmíněn souhlasem provozovatele stanice. Požádáme o něj.',1],
+ LKR312B:['Vedení velmi vysokého napětí','Let je podmíněn souhlasem provozovatele sítě. Požádáme o něj.',1],
+ LKR313:['Nádrž s pitnou vodou','Ochranné pásmo vodního zdroje. Ověříme podmínky.',1],
+ LKR314A:['Vnější zóna řízeného letiště','Okolí letiště. Let za stanovených podmínek, případně po koordinaci.',1],
+ LKR314B:['Vnitřní zóna řízeného letiště','Blízko letiště. Let jen s koordinací nebo povolením. Posoudíme individuálně.',2],
+ LKR314C:['Vnější zóna Letiště Praha','Okolí Letiště Václava Havla. Let za stanovených podmínek.',1],
+ LKR314D:['Vnitřní zóna Letiště Praha','Do 5,5 km od letiště. Let jen s koordinací nebo povolením. Posoudíme individuálně.',2],
+ LKR314E:['Vnější zóna vojenského letiště','Okolí vojenského letiště. Let za stanovených podmínek.',1],
+ LKR314F:['Vnitřní zóna vojenského letiště','Blízko vojenského letiště. Posoudíme individuálně.',2],
+ LKR315A:['Okolí letiště (ATZ)','Do 5,5 km od neřízeného letiště. Let po koordinaci s provozovatelem letiště.',1],
+ LKR315B:['Okolí plochy SLZ','Plocha pro ultralehká letadla. Koordinace s provozovatelem plochy.',1],
+ LKR315C:['Okolí heliportu','Podmínky podle vzdálenosti od heliportu. Ověříme.',1],
+ LKR315D:['Heliport záchranné služby','Místo veřejného zájmu. Podmínky podle vzdálenosti. Ověříme.',1],
+ LKR316:['Hustě osídlený prostor','Pro malé drony platí nad zástavbou dodatečné podmínky. Posoudíme podle dronu.',1,'a12'],
+ LKR317A:['Dálnice','V okolí dálnice platí omezení. Start i trasu naplánujeme mimo ni.',1],
+ LKR317B:['Silnice I. třídy','V okolí silnice platí omezení. Start i trasu naplánujeme mimo ni.',1],
+ LKR317C:['Silnice II. třídy','V okolí silnice platí omezení. Start i trasu naplánujeme mimo ni.',1],
+ LKR317D:['Silnice III. třídy','V okolí silnice platí omezení. Start i trasu naplánujeme mimo ni.',1],
+ LKR318A:['Národní park','Zvláštní ochrana přírody, obvykle je nutný souhlas správy parku. Ověříme předem.',2],
+ LKR318B:['Maloplošné chráněné území','Rezervace nebo památka. Obvykle je nutný souhlas orgánu ochrany přírody.',1],
+ LKR318C:['Chráněná krajinná oblast','Může být potřeba souhlas správy CHKO. Ověříme předem.',1],
+ LKR319:['Objekt důležitý pro obranu státu','Let zakázán nebo jen s výjimkou. Posoudíme individuálně.',2],
+ GRID_ATZ:['Výškové omezení u letiště','Maximální výška letu v tomto místě:',1],
+ GRID_CTR:['Výškové omezení u letiště','Maximální výška letu v tomto místě:',1],
+ OOPUAS:['Zvláštní zeměpisná zóna','Vyhlášena opatřením obecné povahy. Ověříme podmínky.',1]
+};
+const AREA={P:['Zakázaný prostor','Let zakázán.',2],R:['Omezený prostor','Let za zvláštních podmínek. Ověříme.',1],D:['Nebezpečný prostor','Může být aktivní vojenská nebo jiná činnost. Ověříme aktivaci.',1],TSA:['Vyhrazený prostor','Ověříme aktivaci prostoru v den letu.',1],TRA:['Vyhrazený prostor','Ověříme aktivaci prostoru v den letu.',1],TMA:['Koncová řízená oblast','Platí výškové omezení.',1]};
+function info(pub,ident,vl){
+ if(pub.startsWith('LKR320')){const k=(ident.match(/^LK([PRD])/)||[])[1]||(ident.match(/^(TSA|TRA|TMA)/)||[])[1];const a=AREA[k]||['Letecký prostor','Ověříme podmínky.',1];return[a[0]+' '+ident,a[1],a[2]]}
+ const key=Object.keys(ZD).filter(k=>pub.startsWith(k)).sort((a,b)=>b.length-a.length)[0];
+ const z=key?ZD[key]:[pub,'Zeměpisná zóna s podmínkami. Ověříme.',1];
+ return [z[0],z[1]+(key&&key.startsWith('GRID')?' '+vl:''),z[2],z[3]];
+}
+// geometrie: bod v polygonu (s dírami)
+const ring=(r,x,y)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[d,e]=r[j];if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)c=!c}return c};
+const inPoly=(p,x,y)=>ring(p[0],x,y)&&!p.slice(1).some(h=>ring(h,x,y));
+const hit=(t,c,x,y)=>t==='P'?inPoly(c,x,y):c.some(p=>inPoly(p,x,y));
+let IDX=null;const cache={};
+const getJSON=u=>fetch(u).then(r=>{if(!r.ok)throw r.status;return r.json()});
+const ready=getJSON('zony/index.json').then(j=>{IDX=j;$('src').textContent=`Zdroj zón: ŘLP ČR${j.vydani?', vydání '+j.vydani:''}. Posouzení je orientační, závazné jsou podmínky vyhlášených zón a před letem lokalitu vždy ověříme.`;if(Object.keys(j.publikace).some(p=>(info(p,'','')[3])==='a3'))$('seg').hidden=false}).catch(()=>{});
+async function zonesAt(lat,lng){
+ await ready;const k=Math.floor(lng/0.1)+'_'+Math.floor(lat/0.1);
+ if(IDX&&!IDX.dlazdice.includes(k))return[];
+ if(!cache[k])cache[k]=getJSON('zony/'+k+'.json');
+ const recs=await cache[k];
+ return recs.filter(r=>hit(r[3],r[4],lng,lat));
+}
+// mapa
+const map=L.map('map',{zoomControl:true,attributionControl:true}).setView([49.95,15.3],7);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',{maxZoom:19,subdomains:'abcd',attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a> · zóny © ŘLP ČR'}).addTo(map);
+map.setMaxBounds([[47.5,10.5],[52,20]]);
+const pinIcon=L.divIcon({className:'',html:'<svg width="30" height="40" viewBox="-15 -38 30 40"><path d="M0 0 C-10 -14 -12 -20 -12 -26 A12 12 0 1 1 12 -26 C12 -20 10 -14 0 0Z" fill="#0d1113"/><circle cy="-26" r="4.5" fill="#e9d8a6"/></svg>',iconSize:[30,40],iconAnchor:[15,40]});
+let marker=null,layer=L.layerGroup().addTo(map),cat='a12',pt=null,last=[];
+const V=[['Bez omezení','Místo neleží v žádné zeměpisné zóně pro drony. Měření lze rovnou objednat.'],['Létat lze s přípravou','Před letem zajistíme koordinaci nebo souhlas. Příprava se prodlouží o několik dní.'],['Nutné individuální posouzení','V místě platí přísné podmínky. Ozveme se s možnostmi.']];
+function render(){
+ if(!pt)return;
+ const seen=new Set(),list=[];
+ last.forEach(r=>{const z=info(r[0],r[1],r[2]);if(z[3]&&z[3]!==cat)return;const key=z[0]+'|'+z[1];if(seen.has(key))return;seen.add(key);list.push({z,r})});
+ const lv=list.reduce((m,o)=>Math.max(m,o.z[2]),0);
+ $('dot').style.background=C[lv];$('verd').textContent=V[lv][0];$('vsub').textContent=V[lv][1];
+ layer.clearLayers();
+ list.forEach(o=>{const r=o.r,g={type:r[3]==='P'?'Polygon':'MultiPolygon',coordinates:r[4]};L.geoJSON(g,{interactive:false,style:{color:C[o.z[2]],weight:1.5,opacity:.8,fillOpacity:.12}}).addTo(layer)});
+ const ul=$('zl');ul.innerHTML='';
+ list.sort((a,b)=>b.z[2]-a.z[2]).forEach(o=>{const li=document.createElement('li'),i=document.createElement('i'),d=document.createElement('div'),bb=document.createElement('b'),vl=document.createElement('span');i.style.background=C[o.z[2]];bb.textContent=o.z[0];vl.className='vl';vl.textContent=o.r[2]?'Výška: '+o.r[2]:'';d.append(bb,document.createTextNode(o.z[1]),vl);li.append(i,d);ul.appendChild(li)});
+}
+async function pick(lat,lng){
+ pt={lat,lng};$('hint').style.display='none';
+ if(marker)marker.setLatLng([lat,lng]);else marker=L.marker([lat,lng],{icon:pinIcon,keyboard:false}).addTo(map);
+ $('verd').textContent='Ověřuji zóny…';$('vsub').textContent=`${lat.toFixed(5)} N, ${lng.toFixed(5)} E`;$('zl').innerHTML='';layer.clearLayers();
+ try{last=await zonesAt(lat,lng);render()}catch(e){$('dot').style.background='#b8bec2';$('verd').textContent='Zóny se nepodařilo načíst';$('vsub').textContent='Zkuste to prosím znovu, nebo nám pošlete poptávku a místo ověříme.'}
+}
+map.on('click',e=>pick(e.latlng.lat,e.latlng.lng));
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{cat=b.dataset.c;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}));
+// hledání adresy (OpenStreetMap Nominatim)
+$('srch').addEventListener('submit',async e=>{
+ e.preventDefault();const q=$('sq').value.trim();if(!q)return;const ul=$('sres');ul.innerHTML='<li>Hledám…</li>';
+ try{const r=await getJSON('https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=cz&accept-language=cs&q='+encodeURIComponent(q));ul.innerHTML='';
+  if(!r.length){ul.innerHTML='<li>Nic jsem nenašel</li>';return}
+  r.forEach(p=>{const li=document.createElement('li');li.tabIndex=0;li.textContent=p.display_name;const go=()=>{ul.innerHTML='';map.setView([+p.lat,+p.lon],16);pick(+p.lat,+p.lon)};li.onclick=go;li.onkeydown=k=>{if(k.key==='Enter')go()};ul.appendChild(li)});
+ }catch(_){ul.innerHTML='<li>Hledání teď nefunguje, klikněte přímo do mapy</li>'}
+});
+document.addEventListener('click',e=>{if(!e.target.closest('#sres,#srch'))$('sres').innerHTML=''});
+// odeslání poptávky (FormSubmit → e-mail)
+async function send(){
+ const z=[...$('zl').querySelectorAll('b')].map(b=>b.textContent).join(', ')||'žádné';
+ try{const r=await fetch('https://formsubmit.co/ajax/'+EMAIL,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({_subject:'Poptávka měření dronem',_template:'table',Sluzba:$('typ').value,Kontakt:$('cont').value,Souradnice:`${pt.lat.toFixed(6)}, ${pt.lng.toFixed(6)}`,Mapa:`https://mapy.cz/zakladni?x=${pt.lng.toFixed(6)}&y=${pt.lat.toFixed(6)}&z=17&source=coor&id=${pt.lng.toFixed(6)}%2C${pt.lat.toFixed(6)}`,Vysledek:$('verd').textContent,Zony:z})});
+  if(!r.ok)throw 0;$('msg').textContent='Děkujeme, poptávka je odeslaná. Ozveme se do dvou pracovních dnů.';$('cont').value='';
+ }catch(_){$('msg').textContent='Odeslání se nepovedlo. Napište nám prosím na '+EMAIL+' nebo zavolejte +420 773 703 460.'}
+}
+$('q').addEventListener('submit',e=>{e.preventDefault();$('msg').textContent=!pt?'Nejdřív prosím klikněte do mapy na místo měření.':!$('cont').value?'Doplňte prosím telefon nebo e-mail.':(send(),'Odesílám…')});
+}
+</script>
+</body>
+</html>
