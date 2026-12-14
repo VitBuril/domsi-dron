@@ -167,7 +167,7 @@ html{scroll-behavior:smooth;scroll-padding-top:70px}
 .res{border-radius:14px;padding:16px 18px;background:var(--soft)}
 .res .v{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:600}
 .res .v i{width:12px;height:12px;border-radius:50%;background:#b8bec2;box-shadow:0 0 0 4px rgba(0,0,0,.05)}
-.res p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.res p{margin:6px 0 0;font-size:14px;color:var(--mute)}.res .hm{color:var(--ink);font-weight:600}.res .hm:empty{display:none}.zl li.i{opacity:.8}
 .zl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .zl li{display:grid;grid-template-columns:10px minmax(0,1fr);gap:12px;font-size:14px;color:var(--mute)}
 .zl li i{width:10px;height:10px;border-radius:3px;margin-top:6px}
@@ -189,7 +189,7 @@ html{scroll-behavior:smooth;scroll-padding-top:70px}
     </div>
     <aside class="side" aria-live="polite">
       <div class="seg" id="seg" hidden role="group" aria-label="Velikost dronu"><button type="button" data-c="a12" aria-pressed="true">Malý dron</button><button type="button" data-c="a3" aria-pressed="false">Větší dron</button></div>
-      <div class="res"><div class="v"><i id="dot"></i><span id="verd">Vyberte místo v mapě</span></div><p id="vsub">Výsledek se ukáže hned po kliknutí.</p></div>
+      <div class="res"><div class="v"><i id="dot"></i><span id="verd">Vyberte místo v mapě</span></div><p id="vsub">Výsledek se ukáže hned po kliknutí.</p><p class="hm" id="hmax"></p></div>
       <ul class="zl" id="zl"></ul>
       <form class="q" id="q">
         <select id="typ" aria-label="Služba"><option>Objem zeminy / materiálu</option><option>Termovize budovy nebo střechy</option><option>Termovize fotovoltaiky</option><option>Ortofotomapa</option><option>Zaměření terénu / 3D model</option></select>
@@ -235,57 +235,58 @@ $('steps').innerHTML=ST.map(s=>`<li><b>${s[0]}</b><span>${s[1]}</span></li>`).jo
 // ===== Mapa a vyhodnocení zón ŘLP =====
 const EMAIL='vitburil@domsi.cz';
 const C=['#2e9d5b','#e08a1e','#d64541'];
-// Popisy zón podle čísla publikace ŘLP: [název, co to znamená, závažnost 0–2, jen pro kategorii]
-const ZD={
- LKR311A:['Železniční zóna vnitřní','Méně než 5 m od kolejí. Let obvykle jen se souhlasem správce dráhy.',2],
- LKR311B:['Železniční zóna vnější','5–60 m od kolejí. Platí podmínky, většinou řešitelné trasou letu nebo souhlasem správce dráhy.',1],
- LKR311C:['Železniční zóna vnitřní','Méně než 5 m od kolejí. Let obvykle jen se souhlasem provozovatele dráhy.',2],
- LKR311D:['Železniční zóna vnější','5–60 m od kolejí. Platí podmínky, většinou řešitelné trasou letu nebo souhlasem.',1],
- LKR312A:['Elektrická stanice 110 kV a více','Let je podmíněn souhlasem provozovatele stanice. Požádám o něj.',1],
- LKR312B:['Vedení velmi vysokého napětí','Let je podmíněn souhlasem provozovatele sítě. Požádám o něj.',1],
- LKR313:['Nádrž s pitnou vodou','Ochranné pásmo vodního zdroje. Ověřím podmínky.',1],
- LKR314A:['Vnější zóna řízeného letiště','Okolí letiště. Let za stanovených podmínek, případně po koordinaci.',1],
- LKR314B:['Vnitřní zóna řízeného letiště','Blízko letiště. Let jen s koordinací nebo povolením. Posoudím individuálně.',2],
- LKR314C:['Vnější zóna Letiště Praha','Okolí Letiště Václava Havla. Let za stanovených podmínek.',1],
- LKR314D:['Vnitřní zóna Letiště Praha','Do 5,5 km od letiště. Let jen s koordinací nebo povolením. Posoudím individuálně.',2],
- LKR314E:['Vnější zóna vojenského letiště','Okolí vojenského letiště. Let za stanovených podmínek.',1],
- LKR314F:['Vnitřní zóna vojenského letiště','Blízko vojenského letiště. Posoudím individuálně.',2],
- LKR315A:['Okolí letiště (ATZ)','Do 5,5 km od neřízeného letiště. Let po koordinaci s provozovatelem letiště.',1],
- LKR315B:['Okolí plochy SLZ','Plocha pro ultralehká letadla. Koordinace s provozovatelem plochy.',1],
- LKR315C:['Okolí heliportu','Podmínky podle vzdálenosti od heliportu. Ověřím.',1],
- LKR315D:['Heliport záchranné služby','Místo veřejného zájmu. Podmínky podle vzdálenosti. Ověřím.',1],
- LKR316:['Hustě osídlený prostor','Pro malé drony platí nad zástavbou dodatečné podmínky. Posoudím podle dronu.',1,'a12'],
- LKR317A:['Dálnice','V okolí dálnice platí omezení. Start i trasu naplánuji mimo ni.',1],
- LKR317B:['Silnice I. třídy','V okolí silnice platí omezení. Start i trasu naplánuji mimo ni.',1],
- LKR317C:['Silnice II. třídy','V okolí silnice platí omezení. Start i trasu naplánuji mimo ni.',1],
- LKR317D:['Silnice III. třídy','V okolí silnice platí omezení. Start i trasu naplánuji mimo ni.',1],
- LKR318A:['Národní park','Zvláštní ochrana přírody, obvykle je nutný souhlas správy parku. Ověřím předem.',2],
- LKR318B:['Maloplošné chráněné území','Rezervace nebo památka. Obvykle je nutný souhlas orgánu ochrany přírody.',1],
- LKR318C:['Chráněná krajinná oblast','Může být potřeba souhlas správy CHKO. Ověřím předem.',1],
- LKR319:['Objekt důležitý pro obranu státu','Let zakázán nebo jen s výjimkou. Posoudím individuálně.',2],
- GRID_ATZ:['Výškové omezení u letiště','Maximální výška letu v tomto místě:',1],
- GRID_CTR:['Výškové omezení u letiště','Maximální výška letu v tomto místě:',1],
- OOPUAS:['Zvláštní zeměpisná zóna','Vyhlášena opatřením obecné povahy. Ověřím podmínky.',1]
-};
-const AREA={P:['Zakázaný prostor','Let zakázán.',2],R:['Omezený prostor','Let za zvláštních podmínek. Ověřím.',1],D:['Nebezpečný prostor','Může být aktivní vojenská nebo jiná činnost. Ověřím aktivaci.',1],TSA:['Vyhrazený prostor','Ověřím aktivaci prostoru v den letu.',1],TRA:['Vyhrazený prostor','Ověřím aktivaci prostoru v den letu.',1],TMA:['Koncová řízená oblast','Platí výškové omezení.',1]};
-function info(pub,ident,vl){
- if(pub.startsWith('LKR320')){const k=(ident.match(/^LK([PRD])\d/)||[])[1]||(ident.match(/^(TSA|TRA|TMA)/)||[])[1];const a=AREA[k]||['Řízený vzdušný prostor','Platí výškové omezení prostoru. Ověřím.',1];return[a[0]+' '+ident,a[1],a[2]]}
- const key=Object.keys(ZD).filter(k=>pub.startsWith(k)).sort((a,b)=>b.length-a.length)[0];
- const z=key?ZD[key]:[pub,'Zeměpisná zóna s podmínkami. Ověřím.',1];
- return [z[0],z[1]+(key&&key.startsWith('GRID')?' '+vl:''),z[2],z[3]];
+// Pravidla zón podle vyhlášek ÚCL (LKR310–LKR320). sev: 0 = vyřeší běžná příprava, 1 = nutný souhlas/koordinace, 2 = individuální posouzení
+const RULES=[
+ ['LKR311A',1,'Železnice','Místo je přímo u kolejí. Let je možný se souhlasem Správy železnic, o který požádám.'],
+ ['LKR311B',1,'Okolí železnice (do 60 m)','Let je možný se souhlasem Správy železnic, o který požádám. Často stačí vést trasu mimo pás u trati.'],
+ ['LKR311C',1,'Vlečka nebo místní dráha','Let je možný se souhlasem provozovatele dráhy, o který požádám.'],
+ ['LKR311D',1,'Okolí vlečky (do 60 m)','Let je možný se souhlasem provozovatele dráhy, o který požádám.'],
+ ['LKR312A',1,'Elektrická stanice','Let je možný se souhlasem provozovatele stanice, o který požádám.'],
+ ['LKR312B',1,'Vedení velmi vysokého napětí','Let je možný se souhlasem provozovatele sítě, o který požádám.'],
+ ['LKR313',1,'Vodní zdroj','Ochranné pásmo nádrže s pitnou vodou. Podmínky ověřím předem.'],
+ ['LKR314A',0,'Okolí letiště','Do povolené výšky se létá bez koordinace.'],
+ ['LKR314C',0,'Okolí Letiště Praha','Do povolené výšky se létá bez koordinace.'],
+ ['LKR314E',0,'Okolí vojenského letiště','Do povolené výšky se létá bez koordinace.'],
+ ['LKR314B',0,'Blízko letiště','Let nahlásím v systému DroneMap. Do povolené výšky bez další koordinace.'],
+ ['LKR314D',0,'Blízko Letiště Praha','Let nahlásím v systému DroneMap. Do povolené výšky bez další koordinace.'],
+ ['LKR314F',0,'Blízko vojenského letiště','Let nahlásím v systému DroneMap. Do povolené výšky bez další koordinace.'],
+ ['LKR315A',0,'Okolí malého letiště','Do povolené výšky se létá bez koordinace.'],
+ ['LKR315B',1,'Plocha pro ultralehká letadla','Let domluvím s provozovatelem plochy.'],
+ ['LKR315C',0,'Okolí heliportu','Do povolené výšky se létá bez koordinace.'],
+ ['LKR315D',0,'Heliport záchranné služby','Do povolené výšky se létá bez koordinace.'],
+ ['LKR316',0,'Zastavěné území','Let naplánuji s odstupem od lidí a nahlásím v systému DroneMap.'],
+ ['LKR317A',1,'Pás u dálnice','Let nad pásem u dálnice je možný se souhlasem ŘSD. Obvykle stačí vést trasu mimo něj.'],
+ ['LKR317B',1,'Pás u silnice I. třídy','Let nad pásem u silnice je možný se souhlasem ŘSD. Obvykle stačí vést trasu mimo něj.'],
+ ['LKR317C',1,'Pás u silnice II. třídy','Let nad silnicí je možný se souhlasem správce. Obvykle stačí vést trasu mimo ni.'],
+ ['LKR317D',1,'Pás u silnice III. třídy','Let nad silnicí je možný se souhlasem správce. Obvykle stačí vést trasu mimo ni.'],
+ ['LKR317',1,'Pás u silnice','Let nad silnicí je možný se souhlasem správce. Obvykle stačí vést trasu mimo ni.'],
+ ['LKR318A',1,'Národní park','Let je možný se souhlasem správy národního parku, o který požádám.'],
+ ['LKR318B',1,'Chráněné území přírody','Let je možný se souhlasem orgánu ochrany přírody, o který požádám.'],
+ ['LKR318',1,'Chráněná krajinná oblast','Podmínky ochrany přírody ověřím a případně požádám o souhlas správy CHKO.'],
+ ['LKR319',2,'Objekt důležitý pro obranu státu','Let je možný jen se souhlasem odpovědné osoby objektu. Posoudím individuálně.'],
+ ['OOPUAS',1,'Zvláštní zóna','Zóna vyhlášená opatřením ÚCL. Podmínky ověřím předem.']
+];
+const AREA={P:[2,'Zakázaný prostor','V tomto prostoru je provoz dronů zakázán.'],R:[1,'Omezený vzdušný prostor','Let za podmínek letecké příručky, ověřím je předem.'],D:[1,'Nebezpečný prostor','Ověřím, zda je prostor v den letu aktivní.'],TSA:[1,'Vyhrazený prostor','Ověřím, zda je prostor v den letu aktivní.'],TRA:[1,'Vyhrazený prostor','Ověřím, zda je prostor v den letu aktivní.']};
+// horní/spodní hranice z "GND - 30 m AGL"
+function lim(t){t=(t||'').trim().toUpperCase();if(!t||t==='GND'||t==='SFC')return{m:0,ref:'AGL'};if(/UNL/.test(t))return{m:1e6,ref:'AMSL'};
+ let m=t.match(/^FL\s*(\d+)/);if(m)return{m:+m[1]*30.48,ref:'AMSL'};
+ m=t.match(/^([\d.]+)\s*(FT|M)\s*(AMSL|MSL|AGL)?/);if(m)return{m:+m[1]*(m[2]==='FT'?0.3048:1),ref:m[3]==='AGL'?'AGL':'AMSL'};return null}
+const lo=vl=>lim((vl||'').split(' - ')[0]),hi=vl=>lim((vl||'').split(' - ')[1]);
+const agl=l=>!l?null:l.ref==='AGL'?l.m:(ELEV==null?null:l.m-ELEV);
+function classify(pub,ident,vl){
+ const a=agl(lo(vl));if(a!=null&&a>150)return null; // prostor začíná vysoko nad dronem
+ if(pub.startsWith('GRID'))return{grid:true,h:agl(hi(vl))};
+ if(pub.startsWith('LKR320')){const k=(ident.match(/^LK([PRD])\d/)||[])[1]||(ident.match(/^(TSA|TRA)/)||[])[1];if(!k)return null;const z=AREA[k];return{s:z[0],n:z[1]+' '+ident,d:z[2]}}
+ const r=RULES.find(x=>pub.startsWith(x[0]));
+ return r?{s:r[1],n:r[2],d:r[3]}:{s:1,n:'Zeměpisná zóna',d:'Podmínky ověřím předem.'};
 }
 // geometrie: bod v polygonu (s dírami)
 const ring=(r,x,y)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[d,e]=r[j];if((b>y)!==(e>y)&&x<(d-a)*(y-b)/(e-b)+a)c=!c}return c};
 const inPoly=(p,x,y)=>ring(p[0],x,y)&&!p.slice(1).some(h=>ring(h,x,y));
 const hit=(t,c,x,y)=>t==='P'?inPoly(c,x,y):c.some(p=>inPoly(p,x,y));
 let IDX=null;const cache={};let ELEV=null;
-// spodní hranice prostoru v metrech: {m, ref:'AGL'|'AMSL'}
-function lower(vl){const t=(vl||'').split(' - ')[0].trim().toUpperCase();if(!t||t==='GND'||t==='SFC')return{m:0,ref:'AGL'};
- let m=t.match(/^FL\s*(\d+)/);if(m)return{m:+m[1]*30.48,ref:'AMSL'};
- m=t.match(/^([\d.]+)\s*(FT|M)\s*(AMSL|MSL|AGL)?/);if(m){const v=+m[1]*(m[2]==='FT'?0.3048:1);return{m:v,ref:m[3]==='AGL'?'AGL':'AMSL'}}return null}
-function highAbove(vl){const l=lower(vl);if(!l)return false;const agl=l.ref==='AGL'?l.m:(ELEV==null?null:l.m-ELEV);return agl!=null&&agl>150}
 const getJSON=u=>fetch(u).then(r=>{if(!r.ok)throw r.status;return r.json()});
-const ready=getJSON('zony/index.json').then(j=>{IDX=j;$('src').textContent=`Zdroj zón: ŘLP ČR${j.vydani?', vydání '+j.vydani:''}. Posouzení je orientační, závazné jsou podmínky vyhlášených zón a před letem lokalitu vždy ověřím.`;if(Object.keys(j.publikace).some(p=>(info(p,'','')[3])==='a3'))$('seg').hidden=false}).catch(()=>{});
+const ready=getJSON('zony/index.json').then(j=>{IDX=j;$('src').textContent=`Zdroj zón: ŘLP ČR${j.vydani?', vydání '+j.vydani:''}. Posouzení je orientační, závazné jsou podmínky vyhlášených zón a před letem lokalitu vždy ověřím.`}).catch(()=>{});
 async function zonesAt(lat,lng){
  await ready;const k=Math.floor(lng/0.1)+'_'+Math.floor(lat/0.1);
  if(IDX&&!IDX.dlazdice.includes(k))return[];
@@ -294,27 +295,35 @@ async function zonesAt(lat,lng){
  return recs.filter(r=>hit(r[3],r[4],lng,lat));
 }
 // mapa
-const map=L.map('map',{zoomControl:true,attributionControl:true}).setView([49.95,15.3],7);
+const map=L.map('map',{zoomControl:true,attributionControl:true,minZoom:7,maxBounds:[[48.3,11.7],[51.3,19.2]],maxBoundsViscosity:1}).setView([49.8,15.45],7);
 const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · zóny © ŘLP ČR'});
 const orto=L.tileLayer('https://ags.cuzk.gov.cz/arcgis1/rest/services/ORTOFOTO_WM/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19,attribution:'Ortofoto © <a href="https://cuzk.gov.cz">ČÚZK</a> · zóny © ŘLP ČR'});
 osm.addTo(map);
 L.control.layers({'Mapa':osm,'Letecká':orto},null,{position:'topright'}).addTo(map);
-map.setMaxBounds([[47.5,10.5],[52,20]]);
+
 const pinIcon=L.divIcon({className:'',html:'<svg width="30" height="40" viewBox="-15 -38 30 40"><path d="M0 0 C-10 -14 -12 -20 -12 -26 A12 12 0 1 1 12 -26 C12 -20 10 -14 0 0Z" fill="#0d1113"/><circle cy="-26" r="4.5" fill="#e9d8a6"/></svg>',iconSize:[30,40],iconAnchor:[15,40]});
 let marker=null,layer=L.layerGroup().addTo(map),cat='a12',pt=null,last=[];
-const V=[['Bez omezení','Místo neleží v žádné zeměpisné zóně pro drony. Měření lze rovnou objednat.'],['Létat lze s přípravou','Před letem zajistím koordinaci nebo souhlas. Příprava se prodlouží o několik dní.'],['Nutné individuální posouzení','V místě platí přísné podmínky. Ozvu se s možnostmi.']];
+const V=[['Měření je možné','V místě nejsou omezení, která by měření bránila.'],['Měření je možné po vyřízení souhlasu','Souhlas vyřídím za vás. Příprava se tím prodlouží zhruba o 1–3 týdny.'],['Nutné individuální posouzení','V místě platí přísnější podmínky. Ozvu se s možnostmi, často existuje řešení.']];
+const CZ=[[48.55,12.09],[51.06,18.86]];
 function render(){
  if(!pt)return;
- const seen=new Set(),list=[];
- last.forEach(r=>{let z=info(r[0],r[1],r[2]);if(z[3]&&z[3]!==cat)return;if(highAbove(r[2]))z=[z[0],'Začíná vysoko nad maximální výškou letu dronu (120 m), měření neomezuje.',0];const key=z[0]+'|'+z[1];if(seen.has(key))return;seen.add(key);list.push({z,r})});
- const lv=list.reduce((m,o)=>Math.max(m,o.z[2]),0);
+ const seen=new Set(),act=[],info=[];let h=120;
+ last.forEach(r=>{const z=classify(r[0],r[1],r[2]);if(!z)return;
+  if(z.grid){if(z.h!=null)h=Math.min(h,Math.max(0,Math.round(z.h)));return}
+  const k=z.n+'|'+z.d;if(seen.has(k))return;seen.add(k);(z.s?act:info).push({z,r})});
+ if(h<=0)act.push({z:{s:1,n:'Těsně u letiště',d:'Let je možný po koordinaci s řízením letového provozu, kterou zajistím.'}});
+ const lv=act.reduce((m,o)=>Math.max(m,o.z.s),0);
  $('dot').style.background=C[lv];$('verd').textContent=V[lv][0];$('vsub').textContent=V[lv][1];
+ const hb=$('hmax');hb.textContent=h>0?`Maximální výška letu v tomto místě: ${h} m nad terénem`+(h<120?' (u letiště)':''):'';
  layer.clearLayers();
- list.forEach(o=>{const r=o.r,g={type:r[3]==='P'?'Polygon':'MultiPolygon',coordinates:r[4]};L.geoJSON(g,{interactive:false,style:{color:C[o.z[2]],weight:1.5,opacity:.8,fillOpacity:.12}}).addTo(layer)});
+ act.filter(o=>o.r).forEach(o=>{const r=o.r;L.geoJSON({type:r[3]==='P'?'Polygon':'MultiPolygon',coordinates:r[4]},{interactive:false,style:{color:C[o.z.s],weight:1.5,opacity:.8,fillOpacity:.12}}).addTo(layer)});
  const ul=$('zl');ul.innerHTML='';
- list.sort((a,b)=>b.z[2]-a.z[2]).forEach(o=>{const li=document.createElement('li'),i=document.createElement('i'),d=document.createElement('div'),bb=document.createElement('b'),vl=document.createElement('span');i.style.background=C[o.z[2]];bb.textContent=o.z[0];vl.className='vl';vl.textContent=o.r[2]?'Výška: '+o.r[2]:'';d.append(bb,document.createTextNode(o.z[1]),vl);li.append(i,d);ul.appendChild(li)});
+ const add=(o,col,cls)=>{const li=document.createElement('li'),i=document.createElement('i'),d=document.createElement('div'),b=document.createElement('b');if(cls)li.className=cls;i.style.background=col;b.textContent=o.z.n;d.append(b,document.createTextNode(o.z.d));li.append(i,d);ul.appendChild(li)};
+ act.sort((a,b)=>b.z.s-a.z.s).forEach(o=>add(o,C[o.z.s]));
+ info.forEach(o=>add(o,'#b8bec2','i'));
 }
 async function pick(lat,lng){
+ if(lat<CZ[0][0]||lat>CZ[1][0]||lng<CZ[0][1]||lng>CZ[1][1]){$('verd').textContent='Měřím jen v České republice';$('vsub').textContent='Vyberte prosím místo v ČR.';$('dot').style.background='#b8bec2';return}
  pt={lat,lng};$('hint').style.display='none';
  if(marker)marker.setLatLng([lat,lng]);else marker=L.marker([lat,lng],{icon:pinIcon,keyboard:false}).addTo(map);
  $('verd').textContent='Ověřuji zóny…';$('vsub').textContent=`${lat.toFixed(5)} N, ${lng.toFixed(5)} E`;$('zl').innerHTML='';layer.clearLayers();
@@ -322,7 +331,7 @@ async function pick(lat,lng){
  try{last=await zonesAt(lat,lng);await Promise.race([el,new Promise(r=>setTimeout(r,2500))]);render()}catch(e){$('dot').style.background='#b8bec2';$('verd').textContent='Zóny se nepodařilo načíst';$('vsub').textContent='Zkuste to prosím znovu, nebo mi pošlete poptávku a místo ověřím.'}
 }
 map.on('click',e=>pick(e.latlng.lat,e.latlng.lng));
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{cat=b.dataset.c;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}));
+
 // hledání adresy (OpenStreetMap Nominatim)
 $('srch').addEventListener('submit',async e=>{
  e.preventDefault();const q=$('sq').value.trim();if(!q)return;const ul=$('sres');ul.innerHTML='<li>Hledám…</li>';
